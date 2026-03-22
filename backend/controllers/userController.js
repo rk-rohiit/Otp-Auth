@@ -1,3 +1,4 @@
+import { sendOtpMail } from "../emailVerify/sendOtpMail.js";
 import { verifyMail } from "../emailVerify/verfyMail.js";
 import { Session } from "../models/sessionModel.js";
 import { User } from "../models/userModel.js";
@@ -157,18 +158,55 @@ export const loginUser = async (req, res) => {
     }
 }
 
-export const logoutUser = async(req,res)=>{
+export const logoutUser = async (req, res) => {
     try {
         const userId = req.userId;
-        await Session.deleteMany({userId});
-        await User.findByIdAndUpdate(userId,{isLoggedIn:false})
+        await Session.deleteMany({ userId });
+        await User.findByIdAndUpdate(userId, { isLoggedIn: false })
         return res.status(200).json({
-            success:true,
-            message:"Logout Sucessfully"
+            success: true,
+            message: "Logout Sucessfully"
         })
     } catch (error) {
         return res.status(500).json({
-            success:false,
+            success: false,
+            message: error.message
+        })
+    }
+}
+
+export const forgotPassword = async (req, res) => {
+    try {
+        const { email } = req.body;
+        if (!email) {
+            return res.status(400).json({
+                success: false,
+                message: "Email is required"
+            });
+        }
+
+        const user = await User.findOne({ email })
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "User Not Found"
+            })
+        }
+        const otp = Math.floor(100000 + Math.random() * 900000).toString();
+        const expiry = new Date(Date.now() + 10 * 60 * 1000)
+
+        user.otp = otp;
+        user.otpExpiry = expiry;
+        await user.save()
+        await sendOtpMail(email, otp);
+        return res.status(200).json({
+            success: true,
+            message: "OTP sent Sucessfully"
+        })
+
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
             message: error.message
         })
     }
