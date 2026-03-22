@@ -211,3 +211,57 @@ export const forgotPassword = async (req, res) => {
         })
     }
 }
+
+export const verifyOtp = async(req,res)=>{
+    const {otp} = req.body;
+    const email = req.params.email;
+
+    if(!otp){
+        return res.status(400).json({
+            success:false,
+            message:"OTP is required"
+        })
+    }
+
+    try {
+        const user = await User.findOne({email})
+        if(!user){
+            return res.status(404).json({
+                success:false,
+                message:"User Not Found"
+            })
+        }
+        if(!user.otp || !user.otpExpiry){
+            return res.status(400).json({
+                success:false,
+                message:"OTP not geerated or already verified"
+            })
+        }
+        if(user.otpExpiry < new Date()){
+            return res.status(400).json({
+                success:false,
+                message:"Otp has expired. Please request a new one"
+            })
+        }
+        if(otp !== user.otp){
+            return res.status(400).json({
+                success:false,
+                message:"Invalid Otp"
+            })
+        }
+
+        user.otp = null
+        user.otpExpiry = null
+        await user.save()
+
+        return res.status(200).json({
+            success:true,
+            message:"OTP Verified Sucessfully"
+        })
+    } catch (error) {
+        return res.status(500).json({
+            success:false,
+            message:"Internal server"
+        })
+    }
+}
