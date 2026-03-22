@@ -212,41 +212,41 @@ export const forgotPassword = async (req, res) => {
     }
 }
 
-export const verifyOtp = async(req,res)=>{
-    const {otp} = req.body;
+export const verifyOtp = async (req, res) => {
+    const { otp } = req.body;
     const email = req.params.email;
 
-    if(!otp){
+    if (!otp) {
         return res.status(400).json({
-            success:false,
-            message:"OTP is required"
+            success: false,
+            message: "OTP is required"
         })
     }
 
     try {
-        const user = await User.findOne({email})
-        if(!user){
+        const user = await User.findOne({ email })
+        if (!user) {
             return res.status(404).json({
-                success:false,
-                message:"User Not Found"
+                success: false,
+                message: "User Not Found"
             })
         }
-        if(!user.otp || !user.otpExpiry){
+        if (!user.otp || !user.otpExpiry) {
             return res.status(400).json({
-                success:false,
-                message:"OTP not geerated or already verified"
+                success: false,
+                message: "OTP not geerated or already verified"
             })
         }
-        if(user.otpExpiry < new Date()){
+        if (user.otpExpiry < new Date()) {
             return res.status(400).json({
-                success:false,
-                message:"Otp has expired. Please request a new one"
+                success: false,
+                message: "Otp has expired. Please request a new one"
             })
         }
-        if(otp !== user.otp){
+        if (otp !== user.otp) {
             return res.status(400).json({
-                success:false,
-                message:"Invalid Otp"
+                success: false,
+                message: "Invalid Otp"
             })
         }
 
@@ -255,13 +255,54 @@ export const verifyOtp = async(req,res)=>{
         await user.save()
 
         return res.status(200).json({
+            success: true,
+            message: "OTP Verified Sucessfully"
+        })
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Internal server"
+        })
+    }
+}
+
+export const changePassword = async (req,res)=>{
+    const {newPassword,confirmPassword} = req.body;
+    const email = req.params.email;
+
+    if(!newPassword || !confirmPassword){
+        return res.status(400).json({
+            success:false,
+            message:"All field are required"
+        })
+    }
+    if(newPassword !== confirmPassword){
+        return res.status(400).json({
+            success:false,
+            message:"Password Not Matched"
+        })
+    }
+
+    try {
+        const user = await User.findOne({email});
+        if(!user){
+            return res.status(404).json({
+                success:false,
+                message:"User Not Found"
+            })
+        }
+        const hashedPassword = await bcrypt.hash(newPassword,10)
+        user.password = hashedPassword
+        await user.save()
+
+        return res.status(200).json({
             success:true,
-            message:"OTP Verified Sucessfully"
+            message:"Password Changed Sucessfully"
         })
     } catch (error) {
         return res.status(500).json({
             success:false,
-            message:"Internal server"
+            message:"Internal Server Error"
         })
     }
 }
